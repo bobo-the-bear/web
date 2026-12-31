@@ -132,3 +132,15 @@
  .arm-switch button{font-size:.76rem}
  #hand-camera{font-size:.63rem;padding:6px 8px}
 }
+
+/* Optional outfit in the Poses panel */
+.pose-row.pose-outfit{margin:8px 0 4px;gap:6px}
+.pose-shorts{position:relative;display:flex;align-items:center;gap:9px;cursor:pointer;font-size:.875rem;font-weight:700;min-height:44px}
+.pose-shorts input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0}
+.pose-shorts span{display:flex;align-items:center;width:38px;height:22px;box-sizing:border-box;background:#55504c;border-radius:40px;padding:3px}
+.pose-shorts span::after{content:"";height:16px;width:16px;border-radius:50%;background:#fff}
+.pose-shorts input:checked + span{background:#e7133b}
+.pose-shorts input:checked + span::after{transform:translateX(16px)}
+.pose-shorts input:focus-visible + span{outline:3px solid #ff4162;outline-offset:3px}
+@media(max-width:460px){.pose-outfit h3{font-size:.9rem}.pose-shorts{font-size:.79rem;gap:6px}}
+@media(forced-colors:active){.pose-shorts span{border:1px solid ButtonText}.pose-shorts span::after{background:ButtonText}}

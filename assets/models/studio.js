@@ -64,6 +64,19 @@ function matrices(p,joints){
  joints.forEach((k,i)=>transforms.set(get(k).toFloat32Array(),16*i));
  return transforms
 }
+const shorts=$('#pose-shorts');
+if(shorts){
+ shorts.checked=false;
+ shorts.onchange=()=>{updateIcons();draw()};
+}
+function updateIcons(){
+ if(!art)return;
+ $$('.pose-choices canvas').forEach((icon,i)=>{
+  const c=icon.getContext('2d');
+  c.clearRect(0,0,icon.width,icon.height);
+  c.drawImage(art(pose(i),icon.width,0,.035,1.12),0,0)
+ })
+}
 function renderer(data){
  const can=document.createElement("canvas");
  const gl=can.getContext('webgl2',{alpha:true,antialias:true,preserveDrawingBuffer:true});if(!gl)throw Error('WebGL 2 unavailable');
@@ -80,17 +93,36 @@ function renderer(data){
  shader(gl.VERTEX_SHADER,`
  layout(location=4) in vec3 vertexColor;out vec3 soft;layout(location=0) in vec3 point;layout(location=1) in vec3 normal;
  layout(location=2) in vec4 joints;layout(location=3) in vec4 weights;
- uniform mat4 bones[44];uniform vec2 offset;uniform vec3 target;uniform vec2 scale;uniform vec2 angle;out vec3 n;
+ uniform bool dressed;out float clothY;uniform mat4 bones[44];uniform vec2 offset;uniform vec3 target;uniform vec2 scale;uniform vec2 angle;out vec3 n;
  vec3 rot(vec3 v){float c=cos(angle.x),s=sin(angle.x),a=cos(angle.y),b=sin(angle.y);vec3 p=vec3(v.x*c+v.z*s,v.y,-v.x*s+v.z*c);return vec3(p.x,p.y*a-p.z*b,p.y*b+p.z*a);}
  void main(){mat4 transform = bones[int(joints.x)]*weights.x+bones[int(joints.y)]*weights.y+bones[int(joints.z)]*weights.z+bones[int(joints.w)]*weights.w;
- vec3 p=rot((transform*vec4(point,1.)).xyz-target);gl_Position=vec4(p.xy*scale+offset,-p.z*.75,1.);n=rot(mat3(transform)*normal);soft=vertexColor;}`);
+ // Tailor in bind space so the hems move with the same knees in every pose.
+ vec3 v=point;
+ clothY=point.y;
+ if(dressed && point.y>.119 && point.y<.256){
+  // Knee and cuff heights are in the resting body mesh, before the Step rotation.
+  float rise=smoothstep(.119,.132,point.y);
+  float ease=1.-smoothstep(.156,.256,point.y);
+  float side=sign(point.x);
+  vec2 delta=vec2(point.x-side*.146,point.z-.005);
+  float cuff=.003*(1.-smoothstep(.127,.138,point.y));
+  v.xz+=rise*ease*(delta*vec2(.245,.335)+normalize(delta+vec2(.00001))*cuff);
+  v.x-=side*.006*ease*rise;
+ }
+ vec3 p=rot((transform*vec4(v,1.)).xyz-target);gl_Position=vec4(p.xy*scale+offset,-p.z*.75,1.);n=rot(mat3(transform)*normal);soft=vertexColor;}`);
  shader(gl.FRAGMENT_SHADER,`
- in vec3 n;in vec3 soft;uniform bool isGlint;out vec4 rgba;uniform vec3 color;
+ in vec3 n;in vec3 soft;in float clothY;uniform bool dressed;uniform bool isGlint;out vec4 rgba;uniform vec3 color;
  void main(){
  vec3 N=normalize(n);vec3 V=vec3(0.,0.,1.),L=normalize(vec3(-.65,.92,.85)),R=normalize(vec3(.8,1.,-.5));
  float d=max(0.,dot(N,L)),rim=max(0.,dot(N,R)),h=max(0.,dot(normalize(V+L),N));
  float dark=step(dot(color,color),.0001);
  vec3 base=color*(.39+.94*d+.62*rim*rim)+vec3(.036*pow(h,25.)+.065*pow(rim,5.)+.12*dark*pow(h,96.));
+ if(dressed && clothY>=.120 && clothY<=.327){
+  // Matte black fabric with a narrow stitched hem.
+  float seam=1.-smoothstep(.00025,.0013,abs(clothY-.133));
+  base=vec3(.006,.0068,.0095)*(.49+1.16*d+.80*rim*rim)+vec3(.0045*pow(h,9.)+.013*pow(rim,5.));
+  base*=1.-.27*seam;
+ }
  if(isGlint){
    // Feather after interpolation to match the approved 70% preview.
    vec3 coverage=pow(clamp(soft,0.,1.),vec3(1./2.2));
@@ -124,7 +156,7 @@ function renderer(data){
    gl.enableVertexAttribArray(4);gl.vertexAttribPointer(4,3,gl.FLOAT,false,0,0)
   }
   const index=read(p.indices);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,index,gl.STATIC_DRAW);
-  return {isLight:m.name.startsWith('EyeLight'),vao,attrs,count:index.length,color:(g.materials[p.material].pbrMetallicRoughness.baseColorFactor||[1,1,1]).slice(0,3)}
+  return {isBody:m.name==='Body',isLight:m.name.startsWith('EyeLight'),vao,attrs,count:index.length,color:(g.materials[p.material].pbrMetallicRoughness.baseColorFactor||[1,1,1]).slice(0,3)}
  }));
  gl.enable(gl.DEPTH_TEST);
  const joints=g.skins[0].joints.map(n=>g.nodes[n].name);
@@ -142,6 +174,7 @@ function renderer(data){
   for(let obj of objs){
    gl.bindVertexArray(obj.vao);
    for(const a of obj.attrs)if(a.targets.length){let v=a.value.slice();a.targets.forEach((delta,i)=>{if(weights[i])for(let k=0;k<v.length;k++)v[k]+=weights[i]*delta[k]});gl.bindBuffer(gl.ARRAY_BUFFER,a.buf);gl.bufferSubData(gl.ARRAY_BUFFER,0,v)}
+   gl.uniform1i(loc('dressed'),obj.isBody && shorts?.checked ? 1 : 0);
    gl.uniform1i(loc('isGlint'),obj.isLight?1:0);gl.uniform3fv(loc('color'),obj.color);gl.drawElements(gl.TRIANGLES,obj.count,gl.UNSIGNED_SHORT,0);
   }
   return can;
@@ -292,7 +325,10 @@ $('#pose-file').onchange=async e=>{
 for(const f of [topLine,bottomLine])f.oninput=draw;
 $('#pose-x').oninput=e=>{offsetX=+e.target.value/100;draw()};$('#pose-y').oninput=e=>{offsetY=+e.target.value/100;draw()};
 $('#pose-zoom').oninput=e=>{zoom=+e.target.value/100;draw()};
-$('#pose-reset').onclick=()=>{setPreset(0);topLine.value=bottomLine.value='';userPhoto=null;$('#bg-name').textContent='Add photo';choose('Studio');side='L';sync();tab('poses')};
+$('#pose-reset').onclick=()=>{
+ if(shorts?.checked){shorts.checked=false;updateIcons()}
+ setPreset(0);topLine.value=bottomLine.value='';userPhoto=null;$('#bg-name').textContent='Add photo';choose('Studio');side='L';sync();tab('poses')
+};
 $('#pose-view').onclick=resetFrame;
 $('#pose-spin').onclick=()=>spinChange(!spin);
 $('#pose-full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(stage.requestFullscreen)await stage.requestFullscreen();else stage.classList.toggle('expanded')}catch{stage.classList.toggle('expanded')}draw()};
@@ -334,10 +370,9 @@ async function openStudio(){
   for(const [i,[name]] of poses.entries()){
    const b=document.createElement('button');b.type='button';
    const icon=document.createElement('canvas');icon.width=icon.height=154;
-   icon.getContext('2d').drawImage(art(pose(i),154,0,.035,1.12),0,0);
    b.append(icon,document.createTextNode(name));b.onclick=()=>setPreset(i);$('.pose-choices').append(b)
   }
-  section.classList.add('pose-ready');sync();choose('Studio');compose(canvas,840);draw()
+  updateIcons();section.classList.add('pose-ready');sync();choose('Studio');compose(canvas,840);draw()
  }catch(error){section.classList.remove('pose-ready');$('.pose-hint').textContent='3D editing is unavailable here. Try a WebGL 2 browser or download Bobo below.';console.warn('Pose preview unavailable',error)}
 }
 let loaded=false;
