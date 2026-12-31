@@ -1629,6 +1629,9 @@ main {
   text-decoration: none;
 }
 
+/* Let scroll anchoring follow the gallery as earlier content loads. */
+html:has(#council:target) { scroll-behavior: auto; }
+
 .council-section {
   padding: clamp(44px, 4.5vw, 76px) 0 clamp(60px, 6vw, 104px);
   background-image:
