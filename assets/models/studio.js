@@ -6,7 +6,7 @@ const stage=$('#bobo-viewer-stage'), canvas=$('#bobo-model'), context=canvas.get
 const pivots={"root":[null,0.0,0.0,0.0],"pelvis":["root",0.0,0.22,0.0],"spine":["pelvis",0.0,0.32,0.0],"head":["spine",0.0,0.59,0.0],"shoulder_L":["spine",0.231,0.526,0.005],"elbow_L":["shoulder_L",0.377,0.526,0.005],"paw_L":["elbow_L",0.466,0.526,0.005],"curl_L":["paw_L",0.54,0.53,0.006],"thumb_L":["paw_L",0.5,0.528,0.048],"thigh_L":["pelvis",0.134,0.218,0.0],"shin_L":["thigh_L",0.134,0.12,0.0],"foot_L":["shin_L",0.134,0.05,0.0],"shoulder_R":["spine",-0.231,0.526,0.005],"elbow_R":["shoulder_R",-0.377,0.526,0.005],"paw_R":["elbow_R",-0.466,0.526,0.005],"curl_R":["paw_R",-0.54,0.53,0.006],"thumb_R":["paw_R",-0.5,0.528,0.048],"thigh_R":["pelvis",-0.134,0.218,0.0],"shin_R":["thigh_R",-0.134,0.12,0.0],"foot_R":["shin_R",-0.134,0.05,0.0]};
 const rad=Math.PI/180;
 const faceNames=['Left blink','Right blink','Happy','Upset','Sad','Brows up','Brows down'];
-const neutral={turn:0,tilt:0,nod:1,lean:0,twist:0,step:0,
+const neutral={openness:0,turn:0,tilt:0,nod:1,lean:0,twist:0,step:0,
   L:[-59,8,0,16,0,28,8],R:[-59,8,0,16,0,28,8],face:[0,0,0,0,0,0,0]};
 const poses=[
  ['Classic',{}],
@@ -53,20 +53,26 @@ function renderer(data){
  const prog=gl.createProgram();
  function shader(type,src){let sh=gl.createShader(type);gl.shaderSource(sh,'#version 300 es\nprecision highp float;\n'+src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));gl.attachShader(prog,sh)}
  shader(gl.VERTEX_SHADER,`
- layout(location=0) in vec3 point;layout(location=1) in vec3 normal;
+ layout(location=4) in vec3 vertexColor;out vec3 soft;layout(location=0) in vec3 point;layout(location=1) in vec3 normal;
  layout(location=2) in vec4 joints;layout(location=3) in vec4 weights;
  uniform mat4 bones[20];uniform vec2 offset;uniform vec3 target;uniform vec2 scale;uniform vec2 angle;out vec3 n;
  vec3 rot(vec3 v){float c=cos(angle.x),s=sin(angle.x),a=cos(angle.y),b=sin(angle.y);vec3 p=vec3(v.x*c+v.z*s,v.y,-v.x*s+v.z*c);return vec3(p.x,p.y*a-p.z*b,p.y*b+p.z*a);}
  void main(){mat4 transform = bones[int(joints.x)]*weights.x+bones[int(joints.y)]*weights.y+bones[int(joints.z)]*weights.z+bones[int(joints.w)]*weights.w;
- vec3 p=rot((transform*vec4(point,1.)).xyz-target);gl_Position=vec4(p.xy*scale+offset,-p.z*.75,1.);n=rot(mat3(transform)*normal);}`);
+ vec3 p=rot((transform*vec4(point,1.)).xyz-target);gl_Position=vec4(p.xy*scale+offset,-p.z*.75,1.);n=rot(mat3(transform)*normal);soft=vertexColor;}`);
  shader(gl.FRAGMENT_SHADER,`
- in vec3 n;out vec4 rgba;uniform vec3 color;
+ in vec3 n;in vec3 soft;uniform bool isGlint;out vec4 rgba;uniform vec3 color;
  void main(){
  vec3 N=normalize(n);vec3 V=vec3(0.,0.,1.),L=normalize(vec3(-.65,.92,.85)),R=normalize(vec3(.8,1.,-.5));
  float d=max(0.,dot(N,L)),rim=max(0.,dot(N,R)),h=max(0.,dot(normalize(V+L),N));
  float dark=step(dot(color,color),.0001);
  vec3 base=color*(.39+.94*d+.62*rim*rim)+vec3(.036*pow(h,25.)+.065*pow(rim,5.)+.12*dark*pow(h,96.));
- rgba=vec4(pow(clamp(base,vec3(0.),vec3(1.)),vec3(.4545)),1.);
+ if(isGlint){
+   // Feather after interpolation to match the approved 70% preview.
+   vec3 coverage=pow(clamp(soft,0.,1.),vec3(1./2.2));
+   rgba=vec4(.70*mix(coverage,vec3(1.),smoothstep(.55,1.,.70)),1.);
+   return;
+  }
+  rgba=vec4(pow(clamp(base,vec3(0.),vec3(1.)),vec3(.4545)),1.);
  }`);
  gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));gl.useProgram(prog);
  const loc=n=>gl.getUniformLocation(prog,n);
@@ -81,8 +87,19 @@ function renderer(data){
    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(read(p.attributes[k])),gl.STATIC_DRAW);
    gl.enableVertexAttribArray(i+2);gl.vertexAttribPointer(i+2,4,gl.FLOAT,false,0,0)
   });
+  if(p.attributes.COLOR_0!==undefined){
+   // Recover the glint mask from the 70% colors baked into the downloadable mesh.
+   const t=(.70-.55)/.45, edge=t*t*(3-2*t);
+   const colors=Float32Array.from(read(p.attributes.COLOR_0),v=>{
+     const mask=(Math.pow(v,1/2.2)/.70-edge)/(1-edge);
+     return Math.pow(Math.max(0,Math.min(1,mask)),2.2);
+   });
+   const glintBuffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,glintBuffer);
+   gl.bufferData(gl.ARRAY_BUFFER,colors,gl.STATIC_DRAW);
+   gl.enableVertexAttribArray(4);gl.vertexAttribPointer(4,3,gl.FLOAT,false,0,0)
+  }
   const index=read(p.indices);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,index,gl.STATIC_DRAW);
-  return {vao,attrs,count:index.length,color:(g.materials[p.material].pbrMetallicRoughness.baseColorFactor||[1,1,1]).slice(0,3)}
+  return {isLight:m.name.startsWith('EyeLight'),vao,attrs,count:index.length,color:(g.materials[p.material].pbrMetallicRoughness.baseColorFactor||[1,1,1]).slice(0,3)}
  }));
  gl.enable(gl.DEPTH_TEST);
  const joints=g.skins[0].joints.map(n=>g.nodes[n].name);
@@ -91,6 +108,8 @@ function renderer(data){
   if(can.width!==size){can.width=can.height=size;gl.viewport(0,0,size,size)}
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   const factor=2*zoom/1.375,weights=pose.face.map(n=>n/100);
+  const open=(pose.openness||0)/100;
+  weights.push(open*(1-weights[0]),open*(1-weights[1]));
   gl.uniformMatrix4fv(loc('bones[0]'),false,matrices(pose,joints));
   gl.uniform2f(loc('scale'),factor,factor);gl.uniform2f(loc('angle'),yaw,pitch);
   gl.uniform3fv(loc('target'),[0,.556,.01]);
@@ -98,7 +117,7 @@ function renderer(data){
   for(let obj of objs){
    gl.bindVertexArray(obj.vao);
    for(const a of obj.attrs)if(a.targets.length){let v=a.value.slice();a.targets.forEach((delta,i)=>{if(weights[i])for(let k=0;k<v.length;k++)v[k]+=weights[i]*delta[k]});gl.bindBuffer(gl.ARRAY_BUFFER,a.buf);gl.bufferSubData(gl.ARRAY_BUFFER,0,v)}
-   gl.uniform3fv(loc('color'),obj.color);gl.drawElements(gl.TRIANGLES,obj.count,gl.UNSIGNED_SHORT,0);
+   gl.uniform1i(loc('isGlint'),obj.isLight?1:0);gl.uniform3fv(loc('color'),obj.color);gl.drawElements(gl.TRIANGLES,obj.count,gl.UNSIGNED_SHORT,0);
   }
   return can;
  };
@@ -194,8 +213,9 @@ for(const [i,[name,min,max]] of [['Raise',-65,46],['Reach',0,62],['Elbow lift',-
 }
 $$('.arm-switch button').forEach(b=>b.onclick=()=>{side=b.dataset.arm;sync()});
 $('#arm-copy').onclick=()=>{body[side==='L'?'R':'L']=body[side].slice();selected=-1;sync();draw()};
+range('#pose-face','Open eyes',0,100,()=>body.openness,v=>body.openness=v,'%');
 faceNames.forEach((name,i)=>range('#pose-face',name,0,100,()=>body.face[i],v=>body.face[i]=v,'%'));
-$$('[data-mood]').forEach(b=>b.onclick=()=>{body.face=b.dataset.mood.split(',').map(Number);selected=-1;sync();draw()});
+$$('[data-mood]').forEach(b=>b.onclick=()=>{if(b.textContent==='Neutral')body.openness=0;body.face=b.dataset.mood.split(',').map(Number);selected=-1;sync();draw()});
 $('#face-zoom').onclick=()=>{if(zoom>1.3){resetFrame();return}resetFrame();zoom=1.89;offsetY=-.72;syncFrame();draw()};
 function choose(n){
  scene=n;$$('[data-back]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.back===n)));
@@ -245,13 +265,13 @@ canvas.onkeydown=e=>{const d={ArrowLeft:[-.12,0],ArrowRight:[.12,0],ArrowUp:[0,.
 new ResizeObserver(draw).observe(canvas);
 document.addEventListener('visibilitychange',draw);
 function embedded(){return new Promise((ok,fail)=>{
- const el=document.createElement('script');el.src='assets/models/bobo-3d-data.js?v=pose-9efbe3c40c';el.onload=()=>ok(Uint8Array.from(atob(window.BOBO_GLB_BASE64),c=>c.charCodeAt(0)));el.onerror=fail;document.head.append(el)
+ const el=document.createElement('script');el.src='assets/models/bobo-3d-data.js?v=pose-2a81245e55';el.onload=()=>ok(Uint8Array.from(atob(window.BOBO_GLB_BASE64),c=>c.charCodeAt(0)));el.onerror=fail;document.head.append(el)
 })}
 async function openStudio(){
  try{
   let data;
   if(location.protocol==='file:'||location.search.includes('embedded-model=1'))data=await embedded();
-  else try{const r=await fetch('assets/models/BOBO-Web.glb?v=pose-9efbe3c40c');if(!r.ok)throw Error();data=new Uint8Array(await r.arrayBuffer())}catch{data=await embedded()}
+  else try{const r=await fetch('assets/models/BOBO-Web.glb?v=pose-2a81245e55');if(!r.ok)throw Error();data=new Uint8Array(await r.arrayBuffer())}catch{data=await embedded()}
   art=renderer(data);
   for(const [i,[name]] of poses.entries()){
    const b=document.createElement('button');b.type='button';
