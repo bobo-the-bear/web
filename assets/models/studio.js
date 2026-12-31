@@ -245,13 +245,13 @@ canvas.onkeydown=e=>{const d={ArrowLeft:[-.12,0],ArrowRight:[.12,0],ArrowUp:[0,.
 new ResizeObserver(draw).observe(canvas);
 document.addEventListener('visibilitychange',draw);
 function embedded(){return new Promise((ok,fail)=>{
- const el=document.createElement('script');el.src='assets/models/bobo-3d-data.js?v=pose-f4026f125c';el.onload=()=>ok(Uint8Array.from(atob(window.BOBO_GLB_BASE64),c=>c.charCodeAt(0)));el.onerror=fail;document.head.append(el)
+ const el=document.createElement('script');el.src='assets/models/bobo-3d-data.js?v=pose-9efbe3c40c';el.onload=()=>ok(Uint8Array.from(atob(window.BOBO_GLB_BASE64),c=>c.charCodeAt(0)));el.onerror=fail;document.head.append(el)
 })}
 async function openStudio(){
  try{
   let data;
   if(location.protocol==='file:'||location.search.includes('embedded-model=1'))data=await embedded();
-  else try{const r=await fetch('assets/models/BOBO-Web.glb?v=pose-f4026f125c');if(!r.ok)throw Error();data=new Uint8Array(await r.arrayBuffer())}catch{data=await embedded()}
+  else try{const r=await fetch('assets/models/BOBO-Web.glb?v=pose-9efbe3c40c');if(!r.ok)throw Error();data=new Uint8Array(await r.arrayBuffer())}catch{data=await embedded()}
   art=renderer(data);
   for(const [i,[name]] of poses.entries()){
    const b=document.createElement('button');b.type='button';
