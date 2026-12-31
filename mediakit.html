@@ -346,7 +346,7 @@
     .model-stage:fullscreen { width: 100vw; height: 100vh; min-height: 100vh; border: 0; border-radius: 0; }
     .model-stage model-viewer { display: block; width: 100%; height: calc(100% - 54px); margin-top: 22px; --poster-color: transparent; }
     .model-stage model-viewer:not(:defined), .model-stage.is-static model-viewer {
-      background: url("assets/models/BOBO-Studio.png") center / contain no-repeat;
+      background: url("assets/models/BOBO-Studio.png?v=classic-a133bd0c") center / contain no-repeat;
     }
     .model-stage.is-static .viewer-toolbar, .model-stage:has(model-viewer:not(:defined)) .viewer-toolbar,
     .model-stage:has(model-viewer:not(:defined)) .viewer-hint { display: none; }
@@ -542,13 +542,13 @@
           <h1>Bobo <span>Media Kit</span></h1>
           <p class="hero-lede">Clean Bobo assets for memes, edits, videos, graphics, and community creations. Download a style pack, <a href="#video-stingers">video stingers</a>, or the complete kit.</p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="downloads/bobo-media-kit-complete.zip?v=web-bbb44233" download>Download complete kit <span class="btn-arrow">↓</span></a>
+            <a class="btn btn-primary" href="downloads/bobo-media-kit-complete.zip?v=classic-a133bd0c" download>Download complete kit <span class="btn-arrow">↓</span></a>
             <a class="btn btn-outline" href="#kits">Browse the packs</a>
           </div>
         </div>
 
         <div class="hero-art" aria-hidden="true">
-          <div class="hero-frame"><img src="assets/models/BOBO-Studio.png" alt=""></div>
+          <div class="hero-frame"><img src="assets/models/BOBO-Studio.png?v=classic-a133bd0c" alt=""></div>
           <div class="hero-sticker"><img src="assets/brand/bobo-logo.png" alt=""></div>
           <div class="hero-note"><strong>Meme-ready</strong>Full-resolution files, organized by visual style.</div>
         </div>
@@ -588,7 +588,7 @@
           </article>
 
           <article class="pack-card">
-            <div class="pack-visual"><span class="pack-index">02 / Dimensional</span><img src="assets/models/BOBO-Studio.png" width="1080" height="1296" alt="Bare-pawed 3D Bobo in a red shirt and black shorts" loading="lazy"></div>
+            <div class="pack-visual"><span class="pack-index">02 / Dimensional</span><img src="assets/models/BOBO-Studio.png?v=classic-a133bd0c" width="1080" height="1296" alt="Classic 3D Bobo in a red shirt and black shorts" loading="lazy"></div>
             <div class="pack-body">
               <p class="pack-kicker">High-resolution</p>
               <h3>3D Bobo</h3>
@@ -635,16 +635,16 @@
       <div class="shell">
         <div class="section-head">
           <div>
-            <p class="eyebrow">01 / Interactive 3D Bobo</p>
+            <p class="eyebrow">01 / Classic 3D Bobo</p>
             <h2 class="section-title">Meet Bobo in 3D.</h2>
           </div>
-          <span class="section-count">37,600 triangles</span>
+          <span class="section-count">37,176 triangles</span>
         </div>
 
         <div class="character-grid">
           <div class="model-stage" id="bobo-viewer-stage">
             <span class="viewer-brand">Web GLB</span>
-            <span class="model-badge">873 KB</span>
+            <span class="model-badge">907 KB</span>
             <div class="viewer-toolbar" aria-label="3D model controls">
               <button class="viewer-control" type="button" data-viewer-action="reset" aria-label="Reset 3D view">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span>Reset view</span>
@@ -658,9 +658,9 @@
             </div>
             <model-viewer
               id="bobo-model"
-              src="assets/models/BOBO-Web.glb"
-              poster="assets/models/BOBO-Studio.png"
-              alt="Bare-pawed Bobo the Bear in a red shirt and black shorts"
+              src="assets/models/BOBO-Web.glb?v=classic-a133bd0c"
+              poster="assets/models/BOBO-Studio.png?v=classic-a133bd0c"
+              alt="Classic Bobo the Bear with rounded paws, a red shirt and black shorts"
               camera-orbit="0deg 80deg auto"
               camera-controls
               touch-action="pan-y"
@@ -680,21 +680,21 @@
 
           <div class="character-downloads">
             <h3>BOBO Character Kit</h3>
-            <p>Get all four files, seven texture maps, previews and a setup guide, or choose a single file below.</p>
-            <a class="btn btn-primary" href="downloads/BOBO-Character-Kit.zip" download>Download full kit <small>ZIP · 19.6 MB</small><span class="btn-arrow" aria-hidden="true">↓</span></a>
-            <a class="character-file" href="assets/models/BOBO-Web.glb" download>
-              <span><strong>Web GLB</strong><small>Static model · Draco compressed</small></span><span>873 KB</span><span class="btn-arrow" aria-hidden="true">↓</span>
+            <p>Get all four files, eight texture maps, previews and a setup guide, or choose a single file below.</p>
+            <a class="btn btn-primary" href="downloads/BOBO-Character-Kit.zip?v=classic-a133bd0c" download>Download full kit <small>ZIP · 19.0 MB</small><span class="btn-arrow" aria-hidden="true">↓</span></a>
+            <a class="character-file" href="assets/models/BOBO-Web.glb?v=classic-a133bd0c" download>
+              <span><strong>Web GLB</strong><small>Static model · Draco compressed</small></span><span>907 KB</span><span class="btn-arrow" aria-hidden="true">↓</span>
             </a>
-            <a class="character-file" href="assets/models/BOBO.glb" download>
+            <a class="character-file" href="assets/models/BOBO.glb?v=classic-a133bd0c" download>
               <span><strong>Rigged game GLB</strong><small>Embedded textures · No Draco</small></span><span>2.4 MB</span><span class="btn-arrow" aria-hidden="true">↓</span>
             </a>
-            <a class="character-file" href="assets/models/BOBO_UE.fbx" download>
+            <a class="character-file" href="assets/models/BOBO_UE.fbx?v=classic-a133bd0c" download>
               <span><strong>Rigged FBX</strong><small>Custom BOBO skeleton</small></span><span>3.2 MB</span><span class="btn-arrow" aria-hidden="true">↓</span>
             </a>
-            <a class="character-file" href="assets/models/BOBO.blend" download>
+            <a class="character-file" href="assets/models/BOBO.blend?v=classic-a133bd0c" download>
               <span><strong>Blender 5.2 source</strong><small>Rig, studio fur and packed textures</small></span><span>6.3 MB</span><span class="btn-arrow" aria-hidden="true">↓</span>
             </a>
-            <p class="rig-note">The game GLB and FBX share a 21-bone rig. Neither includes animation clips.</p>
+            <p class="rig-note">The game GLB and FBX share a 21-bone rig and 11 materials. Neither includes animation clips.</p>
             <a class="classic-link" href="downloads/bobo-standard-animated-pack.zip" download>Download classic PNG pack ↓</a>
           </div>
         </div>
@@ -722,7 +722,7 @@
 
         <div class="collection-actions">
           <p>Includes the 12 original full-resolution PNG renders and the new static web GLB. For rigged files, see the <a href="#interactive-3d">BOBO Character Kit</a>.</p>
-          <a class="btn btn-light" href="downloads/3D%20Bobo.zip?v=web-bbb44233" download>Download render pack <span class="btn-arrow">↓</span></a>
+          <a class="btn btn-light" href="downloads/3D%20Bobo.zip?v=classic-a133bd0c" download>Download render pack <span class="btn-arrow">↓</span></a>
         </div>
       </div>
     </section>
@@ -827,7 +827,7 @@
           <h2>Take the whole cave.</h2>
           <p>Includes Standard Bobo, the static web GLB, original 3D renders, Anime Bobo, logos, the color palette and usage notes. The <a href="#interactive-3d">rigged character files</a> and <a href="#video-stingers">video stingers</a> are separate downloads.</p>
         </div>
-        <a class="btn btn-light" href="downloads/bobo-media-kit-complete.zip?v=web-bbb44233" download>Download complete kit <span class="btn-arrow">↓</span></a>
+        <a class="btn btn-light" href="downloads/bobo-media-kit-complete.zip?v=classic-a133bd0c" download>Download complete kit <span class="btn-arrow">↓</span></a>
       </div>
     </section>
   </main>
@@ -872,7 +872,7 @@
 
     if (location.protocol === 'file:' || location.search.includes('embedded-model=1')) {
       const embedded = document.createElement('script');
-      embedded.src = 'assets/models/bobo-3d-data.js?v=bbb44233';
+      embedded.src = 'assets/models/bobo-3d-data.js?v=classic-a133bd0c';
       embedded.onload = () => {
         const bytes = Uint8Array.from(atob(window.BOBO_GLB_BASE64), char => char.charCodeAt(0));
         const url = URL.createObjectURL(new Blob([bytes], { type: 'model/gltf-binary' }));
