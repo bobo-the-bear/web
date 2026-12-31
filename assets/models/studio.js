@@ -16,6 +16,12 @@ const poses=[
  ['T-pose',{L:[0,0,0,0,0,0,0],R:[0,0,0,0,0,0,0],nod:0}]
 ];
 function pose(i){return JSON.parse(JSON.stringify({...neutral,...poses[i][1]}))}
+// Pivot across the palm, retaining the original extended thumb at zero tuck.
+function thumbSwing(base,s,g,t,rx,ry,rz){
+ const x=s*.508,y=.515,z=.056,extend=s*g*(1-t);
+ return base.translate(x,y,z).rotate(rx,ry,rz).translate(-x,-y,-z)
+  .translate(s*.494,.5185,.032).rotate(0,-23*extend,-8*extend).translate(-s*.494,-.5185,-.032)
+}
 function matrices(p,joints){
  const edits={head:[p.nod,p.turn,p.tilt],spine:[0,p.twist,p.lean]};
  for(const [side,s] of [['L',1],['R',-1]]){
@@ -26,17 +32,19 @@ function matrices(p,joints){
   // Close the three joints progressively. Leave room for the opposing thumb.
   const g=grip/100,t=thumb/100;
   const hook=g*(.55+.45*g),tip=g*g;
+  // Make space for the thumb under the index and middle fingers as it moves inward.
+  const v=Math.max(0,Math.min(1,(t-.19)/.48)),k=28*v*v*(3-2*v);
   for (const [digit,a,b,c,drawIn] of [
-    ['index',79,82+14*(1-t)**4,49,3],
-    ['middle',78,83,42,1],
-    ['ring',78,80,43,0],
-    ['little',82,91,50,-1]]){
+    ['index',79-k,96-.52*k,49,3],
+    ['middle',78-.77*k,83,42,1],
+    ['ring',78-.24*k,80,43,0],
+    ['little',82-.2*k,91,50,-1]]){
    edits[digit+'1_'+side]=[0,0,-s*a*g];
    edits[digit+'2_'+side]=[0,s*drawIn*hook,-s*b*hook];
    edits[digit+'3_'+side]=[0,0,-s*c*tip];
   }
-  edits['thumb1_'+side]=[t*84,s*(-23*g*(1-t)-40*t),s*(-46*t-8*g-12*Math.sin(t*Math.PI))];
-  edits['thumb2_'+side]=[t*t*55,s*(40*t-6*g*(1-t)),0];
+  edits['thumb1_'+side]=[t*129.3,s*8*t,-s*57.5*t];
+  edits['thumb2_'+side]=[27.5*t*t,-s*(4.7*t*t+6*g*(1-t)),s*3*t*t];
   const step=Math.max(0,s*p.step);
   edits['thigh_'+side]=[-step,0,0];edits['shin_'+side]=[step*.68,0,0];edits['foot_'+side]=[step*.25,0,0]
  }
@@ -46,6 +54,10 @@ function matrices(p,joints){
   if(cache[k])return cache[k];
   const [parent,x,y,z]=pivots[k],base=parent?get(parent):new DOMMatrix();
   const [rx,ry,rz]=edits[k]||[0,0,0];
+  if(k.startsWith('thumb1_')){
+   const hand=k.slice(-1), s=hand==='L'?1:-1,g=p[hand][5]/100,t=p[hand][6]/100;
+   return cache[k]=thumbSwing(base,s,g,t,rx,ry,rz)
+  }
   return cache[k]=base.translate(x,y,z).rotate(rx,ry,rz).translate(-x,-y,-z)
  }
  const transforms=new Float32Array(joints.length*16);
