@@ -6,10 +6,6 @@
   <meta name="description" content="Official Bobo media kit: standard, 3D, anime, logo, and brand assets for community creations.">
   <meta name="theme-color" content="#000000">
   <title>Bobo Media Kit</title>
-  <script>
-    window.BOBO_USE_EMBEDDED_MODEL = location.protocol === 'file:' || location.search.includes('embedded-model=1');
-  </script>
-  <script src="assets/models/bobo-3d-data.js"></script>
   <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.3.1/model-viewer.min.js"></script>
   <style>
     :root {
@@ -28,6 +24,7 @@
 
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
+    html:has(#interactive-3d:target) { scroll-behavior: auto; }
     body {
       margin: 0;
       background: var(--paper);
@@ -328,12 +325,13 @@
     .three-d-gallery .preview-button { background: radial-gradient(circle at 50% 25%, #fff 0 18%, #d4d0cc 58%, #9b928b 100%); }
     .three-d-gallery .preview-button img { object-fit: cover; object-position: center 28%; }
     .three-d-gallery .preview-button.wide img { object-position: center; }
-    .viewer-section { background: #0b0a09; color: var(--white); border-color: rgba(255,255,255,.22); }
-    .viewer-section .section-intro { color: rgba(255,255,255,.62); }
+    .viewer-section { padding-block: clamp(54px, 6vw, 92px); background: #0b0a09; color: var(--white); border-color: rgba(255,255,255,.22); }
+    .viewer-section .section-title { font-size: clamp(3rem, 6.4vw, 6rem); }
+    .viewer-section .section-head { margin-bottom: 32px; }
+    .character-grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(345px, 1fr); gap: clamp(24px, 4vw, 58px); align-items: center; }
     .model-stage {
       position: relative;
-      min-height: 720px;
-      margin-bottom: 18px;
+      height: clamp(540px, 44vw, 640px);
       overflow: hidden;
       border: 1px solid rgba(255,255,255,.16);
       border-radius: var(--radius);
@@ -346,8 +344,12 @@
       box-shadow: 0 28px 80px rgba(0,0,0,.48);
     }
     .model-stage:fullscreen { width: 100vw; height: 100vh; min-height: 100vh; border: 0; border-radius: 0; }
-    .model-stage:fullscreen model-viewer { height: 100vh; }
-    .model-stage model-viewer { width: 100%; height: 720px; --poster-color: transparent; }
+    .model-stage model-viewer { display: block; width: 100%; height: calc(100% - 54px); margin-top: 22px; --poster-color: transparent; }
+    .model-stage model-viewer:not(:defined), .model-stage.is-static model-viewer {
+      background: url("assets/models/BOBO-Studio.png") center / contain no-repeat;
+    }
+    .model-stage.is-static .viewer-toolbar, .model-stage:has(model-viewer:not(:defined)) .viewer-toolbar,
+    .model-stage:has(model-viewer:not(:defined)) .viewer-hint { display: none; }
     .viewer-brand { position: absolute; z-index: 3; left: 20px; top: 18px; display: flex; align-items: center; gap: 9px; border-radius: 999px; padding: 9px 12px; background: rgba(9,8,7,.76); border: 1px solid rgba(255,255,255,.12); backdrop-filter: blur(12px); color: var(--white); font-size: .68rem; letter-spacing: .11em; text-transform: uppercase; font-weight: 900; pointer-events: none; }
     .viewer-brand::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--red-bright); box-shadow: 0 0 0 5px rgba(239,23,64,.15); }
     .model-badge { position: absolute; z-index: 3; right: 18px; top: 18px; border-radius: 999px; padding: 9px 12px; background: rgba(9,8,7,.76); border: 1px solid rgba(255,255,255,.12); color: rgba(255,255,255,.76); backdrop-filter: blur(12px); font-size: .65rem; letter-spacing: .1em; text-transform: uppercase; font-weight: 900; pointer-events: none; }
@@ -359,9 +361,27 @@
     .viewer-control span { position: absolute; left: 58px; padding: 7px 9px; border-radius: 8px; background: rgba(0,0,0,.9); color: var(--white); white-space: nowrap; font-size: .68rem; letter-spacing: .07em; text-transform: uppercase; font-weight: 850; opacity: 0; transform: translateX(-4px); pointer-events: none; transition: opacity .16s ease, transform .16s ease; }
     .viewer-control:hover span, .viewer-control:focus-visible span { opacity: 1; transform: translateX(0); }
     .viewer-hint { position: absolute; z-index: 3; left: 20px; bottom: 18px; max-width: calc(100% - 40px); border-radius: 999px; padding: 10px 13px; background: rgba(9,8,7,.72); border: 1px solid rgba(255,255,255,.1); backdrop-filter: blur(12px); color: rgba(255,255,255,.68); font-size: .68rem; letter-spacing: .06em; text-transform: uppercase; pointer-events: none; }
-    .viewer-section .collection-actions { border-color: rgba(255,255,255,.35); }
-    .viewer-section .btn-light:hover { background: transparent; color: var(--white); }
-    .action-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+    .character-downloads h3 { margin: 0; font-size: clamp(1.8rem, 2.7vw, 2.55rem); line-height: 1; letter-spacing: -.045em; text-transform: uppercase; }
+    .character-downloads p { margin: 14px 0 20px; color: rgba(255,255,255,.74); line-height: 1.55; }
+    .character-downloads .btn { width: 100%; justify-content: space-between; text-align: left; }
+    .character-downloads .btn small { font-size: .72rem; white-space: nowrap; }
+    .character-file {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 4px;
+      border-bottom: 1px solid rgba(255,255,255,.18);
+      text-decoration: none;
+    }
+    .character-file strong, .character-file small { display: block; }
+    .character-file small { margin-top: 3px; font-size: .83rem; color: rgba(255,255,255,.67); }
+    .character-file span:nth-child(2) { font-size: .78rem; font-weight: 700; white-space: nowrap; }
+    .character-file .btn-arrow { font-size: 1.3rem; color: var(--red-bright); }
+    .character-file:hover strong, .character-file:focus-visible strong { text-decoration: underline; text-underline-offset: 3px; }
+    .character-file:focus-visible { outline: 3px solid var(--red-bright); outline-offset: 3px; }
+    .character-downloads .rig-note { font-size: .82rem; margin: 16px 0 0; }
+    .character-downloads .classic-link { display: inline-block; margin-top: 14px; font-size: .85rem; font-weight: 700; text-underline-offset: 4px; }
     .anime-gallery .preview-button img { object-position: center; }
 
     .brand { padding: 120px 0; background: var(--white); border-top: 2px solid var(--ink); }
@@ -433,6 +453,8 @@
     .modal-close { position: absolute; right: 22px; top: 20px; width: 44px; height: 44px; border: 1px solid rgba(255,255,255,.4); border-radius: 50%; background: rgba(0,0,0,.6); color: var(--white); font-size: 1.35rem; cursor: pointer; }
 
     @media (max-width: 980px) {
+      .character-grid { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+      .model-stage { height: 540px; }
       .hero-grid { grid-template-columns: 1fr; padding-top: 60px; }
       .hero-art { min-height: 560px; }
       .hero-frame { inset: 0 6% 30px 10%; }
@@ -474,14 +496,19 @@
       .gallery { grid-template-columns: 1fr; }
       .preview-button, .preview-button.wide { grid-column: auto; min-height: 330px; }
       .preview-button.tall { min-height: 480px; }
-      .model-stage, .model-stage model-viewer { min-height: 520px; height: 520px; }
+      .viewer-section { padding-block: 50px; }
+      .viewer-section .section-title { font-size: clamp(2.1rem, 10.3vw, 4.2rem); }
+      .model-stage { height: clamp(390px, 113vw, 520px); }
+      .model-stage model-viewer { margin-top: 38px; height: calc(100% - 92px); }
       .viewer-brand { left: 12px; top: 12px; }
       .model-badge { right: 12px; top: 12px; }
-      .viewer-toolbar { left: 12px; top: auto; bottom: 12px; display: flex; transform: none; }
+      .viewer-toolbar { left: 50%; top: auto; bottom: 12px; display: flex; transform: translateX(-50%); }
       .viewer-control { width: 44px; height: 44px; border-radius: 13px; }
       .viewer-control span { display: none; }
       .viewer-hint { display: none; }
-      .action-buttons, .action-buttons .btn { width: 100%; }
+      .character-downloads .btn { padding-inline: 15px; gap: 8px; font-size: .76rem; }
+      .character-file { gap: 10px; }
+      .character-file small { font-size: .8rem; }
       .collection-actions { align-items: stretch; }
       .collection-actions .btn { width: 100%; }
       .logo-board { grid-template-columns: 1fr; min-height: 680px; }
@@ -515,13 +542,13 @@
           <h1>Bobo <span>Media Kit</span></h1>
           <p class="hero-lede">Clean Bobo assets for memes, edits, videos, graphics, and community creations. Download a style pack, <a href="#video-stingers">video stingers</a>, or the complete kit.</p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="downloads/bobo-media-kit-complete.zip" download>Download complete kit <span class="btn-arrow">↓</span></a>
+            <a class="btn btn-primary" href="downloads/bobo-media-kit-complete.zip?v=web-bbb44233" download>Download complete kit <span class="btn-arrow">↓</span></a>
             <a class="btn btn-outline" href="#kits">Browse the packs</a>
           </div>
         </div>
 
         <div class="hero-art" aria-hidden="true">
-          <div class="hero-frame"><img src="assets/3d/Bobo_1.png" alt=""></div>
+          <div class="hero-frame"><img src="assets/models/BOBO-Studio.png" alt=""></div>
           <div class="hero-sticker"><img src="assets/brand/bobo-logo.png" alt=""></div>
           <div class="hero-note"><strong>Meme-ready</strong>Full-resolution files, organized by visual style.</div>
         </div>
@@ -561,13 +588,13 @@
           </article>
 
           <article class="pack-card">
-            <div class="pack-visual"><span class="pack-index">02 / Dimensional</span><img src="assets/3d/Bobo_4.png" width="1024" height="1024" alt="3D Bobo render" loading="lazy"></div>
+            <div class="pack-visual"><span class="pack-index">02 / Dimensional</span><img src="assets/models/BOBO-Studio.png" width="1080" height="1296" alt="Bare-pawed 3D Bobo in a red shirt and black shorts" loading="lazy"></div>
             <div class="pack-body">
               <p class="pack-kicker">High-resolution</p>
               <h3>3D Bobo</h3>
-              <p>A rotatable web model plus polished character views for posters, thumbnails, promo graphics, video, and modern edits.</p>
-              <div class="pack-meta"><span class="chip">GLB + 12 renders</span><span class="chip">GLB / PNG</span><span class="chip">Web-ready</span></div>
-              <a class="btn btn-dark" href="downloads/3D%20Bobo.zip" download>Download 3D pack <span class="btn-arrow">↓</span></a>
+              <p>Spin Bobo in your browser, pose the rigged character or open the full studio scene in Blender.</p>
+              <div class="pack-meta"><span class="chip">GLB</span><span class="chip">FBX</span><span class="chip">Blender</span></div>
+              <a class="btn btn-dark" href="#interactive-3d">3D viewer &amp; downloads <span class="btn-arrow">→</span></a>
             </div>
           </article>
 
@@ -610,51 +637,65 @@
           <div>
             <p class="eyebrow">01 / Interactive 3D Bobo</p>
             <h2 class="section-title">Meet Bobo in 3D.</h2>
-            <p class="section-intro">Inspect the textured Bobo model directly in your browser. Rotate, zoom, pause the turntable, reset the camera, or expand the viewer to full screen.</p>
           </div>
-          <span class="section-count">Interactive GLB viewer</span>
+          <span class="section-count">37,600 triangles</span>
         </div>
 
-        <div class="model-stage" id="bobo-viewer-stage">
-          <span class="viewer-brand">Bobo model viewer</span>
-          <span class="model-badge">GLB · 1.6 MB</span>
-          <div class="viewer-toolbar" aria-label="3D model controls">
-            <button class="viewer-control" type="button" data-viewer-action="reset" aria-label="Reset 3D view">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span>Reset view</span>
-            </button>
-            <button class="viewer-control" type="button" data-viewer-action="spin" aria-label="Pause automatic rotation" aria-pressed="true">
-              <svg class="spin-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7v10M15 7v10"/></svg><span>Pause spin</span>
-            </button>
-            <button class="viewer-control" type="button" data-viewer-action="fullscreen" aria-label="Open 3D viewer full screen">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg><span>Full screen</span>
-            </button>
+        <div class="character-grid">
+          <div class="model-stage" id="bobo-viewer-stage">
+            <span class="viewer-brand">Web GLB</span>
+            <span class="model-badge">873 KB</span>
+            <div class="viewer-toolbar" aria-label="3D model controls">
+              <button class="viewer-control" type="button" data-viewer-action="reset" aria-label="Reset 3D view">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span>Reset view</span>
+              </button>
+              <button class="viewer-control" type="button" data-viewer-action="spin" aria-label="Pause automatic rotation" aria-pressed="true">
+                <svg class="spin-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7v10M15 7v10"/></svg><span>Pause spin</span>
+              </button>
+              <button class="viewer-control" type="button" data-viewer-action="fullscreen" aria-label="Open 3D viewer full screen">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg><span>Full screen</span>
+              </button>
+            </div>
+            <model-viewer
+              id="bobo-model"
+              src="assets/models/BOBO-Web.glb"
+              poster="assets/models/BOBO-Studio.png"
+              alt="Bare-pawed Bobo the Bear in a red shirt and black shorts"
+              camera-orbit="0deg 80deg auto"
+              camera-controls
+              touch-action="pan-y"
+              auto-rotate
+              auto-rotate-delay="900"
+              rotation-per-second="16deg"
+              interaction-prompt="auto"
+              shadow-intensity="1.35"
+              shadow-softness=".8"
+              exposure="1.08"
+              environment-image="neutral"
+              field-of-view="30deg"
+              loading="lazy"></model-viewer>
+            <span class="viewer-hint">Drag to rotate · Scroll or pinch to zoom · Right-drag to pan</span>
+            <noscript>Enable JavaScript to rotate Bobo.</noscript>
           </div>
-          <model-viewer
-            id="bobo-model"
-            src="assets/models/bobo-3d.glb"
-            poster="assets/3d/Bobo_1.png"
-            alt="Interactive three-dimensional model of Bobo the Bear wearing a red shirt"
-            camera-controls
-            touch-action="pan-y"
-            auto-rotate
-            auto-rotate-delay="900"
-            rotation-per-second="16deg"
-            interaction-prompt="auto"
-            shadow-intensity="1.35"
-            shadow-softness=".8"
-            exposure="1.08"
-            environment-image="neutral"
-            field-of-view="30deg"
-            loading="lazy"></model-viewer>
-          <span class="viewer-hint">Drag to rotate · Scroll or pinch to zoom · Right-drag to pan</span>
-          <noscript>JavaScript is required for the interactive model. The GLB download remains available below.</noscript>
-        </div>
 
-        <div class="collection-actions">
-          <p>The model is served as an optimized, textured GLB for fast viewing across modern desktop and mobile browsers.</p>
-          <div class="action-buttons">
-            <a class="btn btn-light" href="assets/models/bobo-3d.glb" download="bobo-3d.glb">Download Bobo GLB <span class="btn-arrow">↓</span></a>
-            <a class="btn btn-light" href="downloads/bobo-standard-animated-pack.zip" download>Download classic PNG pack <span class="btn-arrow">↓</span></a>
+          <div class="character-downloads">
+            <h3>BOBO Character Kit</h3>
+            <p>Get all four files, seven texture maps, previews and a setup guide, or choose a single file below.</p>
+            <a class="btn btn-primary" href="downloads/BOBO-Character-Kit.zip" download>Download full kit <small>ZIP · 19.6 MB</small><span class="btn-arrow" aria-hidden="true">↓</span></a>
+            <a class="character-file" href="assets/models/BOBO-Web.glb" download>
+              <span><strong>Web GLB</strong><small>Static model · Draco compressed</small></span><span>873 KB</span><span class="btn-arrow" aria-hidden="true">↓</span>
+            </a>
+            <a class="character-file" href="assets/models/BOBO.glb" download>
+              <span><strong>Rigged game GLB</strong><small>Embedded textures · No Draco</small></span><span>2.4 MB</span><span class="btn-arrow" aria-hidden="true">↓</span>
+            </a>
+            <a class="character-file" href="assets/models/BOBO_UE.fbx" download>
+              <span><strong>Rigged FBX</strong><small>Custom BOBO skeleton</small></span><span>3.2 MB</span><span class="btn-arrow" aria-hidden="true">↓</span>
+            </a>
+            <a class="character-file" href="assets/models/BOBO.blend" download>
+              <span><strong>Blender 5.2 source</strong><small>Rig, studio fur and packed textures</small></span><span>6.3 MB</span><span class="btn-arrow" aria-hidden="true">↓</span>
+            </a>
+            <p class="rig-note">The game GLB and FBX share a 21-bone rig. Neither includes animation clips.</p>
+            <a class="classic-link" href="downloads/bobo-standard-animated-pack.zip" download>Download classic PNG pack ↓</a>
           </div>
         </div>
       </div>
@@ -680,8 +721,8 @@
         </div>
 
         <div class="collection-actions">
-          <p>Includes 12 full-resolution PNG renders, multiple character angles, and wide turnaround sheets for compositing and reference.</p>
-          <a class="btn btn-light" href="downloads/3D%20Bobo.zip" download>Download render pack <span class="btn-arrow">↓</span></a>
+          <p>Includes the 12 original full-resolution PNG renders and the new static web GLB. For rigged files, see the <a href="#interactive-3d">BOBO Character Kit</a>.</p>
+          <a class="btn btn-light" href="downloads/3D%20Bobo.zip?v=web-bbb44233" download>Download render pack <span class="btn-arrow">↓</span></a>
         </div>
       </div>
     </section>
@@ -784,9 +825,9 @@
         <div>
           <p class="eyebrow">Everything in one download</p>
           <h2>Take the whole cave.</h2>
-          <p>The complete package bundles Standard Bobo, the interactive 3D model and render set, the complete Anime Bobo collection, official logos, the color palette, and the usage notes.</p>
+          <p>Includes Standard Bobo, the static web GLB, original 3D renders, Anime Bobo, logos, the color palette and usage notes. The <a href="#interactive-3d">rigged character files</a> and <a href="#video-stingers">video stingers</a> are separate downloads.</p>
         </div>
-        <a class="btn btn-light" href="downloads/bobo-media-kit-complete.zip" download>Download complete kit <span class="btn-arrow">↓</span></a>
+        <a class="btn btn-light" href="downloads/bobo-media-kit-complete.zip?v=web-bbb44233" download>Download complete kit <span class="btn-arrow">↓</span></a>
       </div>
     </section>
   </main>
@@ -829,14 +870,22 @@
     const spinViewButton = document.querySelector('[data-viewer-action="spin"]');
     const fullscreenViewButton = document.querySelector('[data-viewer-action="fullscreen"]');
 
-    if (window.BOBO_USE_EMBEDDED_MODEL && window.BOBO_GLB_BASE64) {
-      const binary = atob(window.BOBO_GLB_BASE64);
-      const bytes = new Uint8Array(binary.length);
-      for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
-      const localModelUrl = URL.createObjectURL(new Blob([bytes], { type: 'model/gltf-binary' }));
-      boboModel.src = localModelUrl;
-      window.addEventListener('pagehide', () => URL.revokeObjectURL(localModelUrl), { once: true });
+    if (location.protocol === 'file:' || location.search.includes('embedded-model=1')) {
+      const embedded = document.createElement('script');
+      embedded.src = 'assets/models/bobo-3d-data.js?v=bbb44233';
+      embedded.onload = () => {
+        const bytes = Uint8Array.from(atob(window.BOBO_GLB_BASE64), char => char.charCodeAt(0));
+        const url = URL.createObjectURL(new Blob([bytes], { type: 'model/gltf-binary' }));
+        boboModel.setAttribute('src', url);
+        window.addEventListener('pagehide', () => URL.revokeObjectURL(url), { once: true });
+      };
+      document.head.append(embedded);
     }
+    boboModel.addEventListener('error', () => {
+      boboViewerStage.classList.add('is-static');
+      boboViewerStage.querySelector('.viewer-hint').textContent = '3D preview unavailable. Download the character below.';
+    });
+    boboModel.addEventListener('load', () => boboViewerStage.classList.remove('is-static'));
 
     function setModelSpin(shouldSpin) {
       const iconPath = spinViewButton.querySelector('path');
@@ -850,7 +899,9 @@
     }
 
     resetViewButton.addEventListener('click', () => {
-      boboModel.cameraOrbit = '0deg 75deg auto';
+      boboModel.cameraOrbit = '0deg 80deg auto';
+      boboModel.cameraTarget = 'auto auto auto';
+      boboModel.resetTurntableRotation?.();
       boboModel.fieldOfView = '30deg';
       if (typeof boboModel.jumpCameraToGoal === 'function') boboModel.jumpCameraToGoal();
       showToast('3D view reset');
