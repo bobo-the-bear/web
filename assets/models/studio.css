@@ -106,3 +106,29 @@
 }
 @media(max-width:360px){.pose-toolbar button{padding:4px;font-size:.65rem}#save-meme{font-size:.65rem}}
 @media(max-height:740px) and (min-width:761px){.pose-preview{position:relative;top:0}}
+
+/* Hand controls in the Arms panel */
+.grip-tools{display:grid;grid-template-columns:1fr 1fr 1.16fr;gap:7px;margin:2px 0 10px}
+.grip-tools button{padding:7px 2px;background:#39322e;font-size:.81rem;border-radius:12px}
+.grip-tools button[aria-pressed=true]{color:white;background:#bd1033;border-color:#f64362}
+#pose-grip{padding-bottom:10px;border-bottom:1px solid #ffffff22;margin-bottom:9px}
+#pose-arm .pose-range,#pose-grip .pose-range{min-height:41px}
+#pose-grip .pose-range{font-weight:800;color:#ffddbd}
+#hand-camera{border:1px solid #ffffff40;padding:9px 15px;border-radius:24px;color:white;background:#26170df2;position:absolute;left:14px;top:14px;font-size:.8rem;font-weight:760;cursor:pointer}
+#hand-camera[aria-pressed=true]{background:#be0e30}
+@media(max-width:960px){
+ .grip-tools button{font-size:.74rem}
+ #pose-arm .pose-range,#pose-grip .pose-range{grid-template-columns:86px minmax(0,1fr) 35px}
+ #hand-camera{font-size:.69rem;top:8px;left:8px;padding:7px 10px}
+}
+@media(max-width:760px){
+ .grip-tools{gap:5px;margin-bottom:6px}
+ .arm-switch{margin-bottom:9px}
+ #pose-grip .pose-range{min-height:36px}
+}
+@media(max-width:380px){
+ .grip-tools button{font-size:.68rem}
+ [data-pane=arms] h3{font-size:.95rem}
+ .arm-switch button{font-size:.76rem}
+ #hand-camera{font-size:.63rem;padding:6px 8px}
+}

@@ -3,8 +3,9 @@
 const section=document.getElementById('interactive-3d');
 const $=s=>section.querySelector(s), $$=s=>Array.from(section.querySelectorAll(s));
 const stage=$('#bobo-viewer-stage'), canvas=$('#bobo-model'), context=canvas.getContext('2d');
-const pivots={"root":[null,0.0,0.0,0.0],"pelvis":["root",0.0,0.22,0.0],"spine":["pelvis",0.0,0.32,0.0],"head":["spine",0.0,0.59,0.0],"shoulder_L":["spine",0.231,0.526,0.005],"elbow_L":["shoulder_L",0.377,0.526,0.005],"paw_L":["elbow_L",0.466,0.526,0.005],"curl_L":["paw_L",0.54,0.53,0.006],"thumb_L":["paw_L",0.5,0.528,0.048],"thigh_L":["pelvis",0.134,0.218,0.0],"shin_L":["thigh_L",0.134,0.12,0.0],"foot_L":["shin_L",0.134,0.05,0.0],"shoulder_R":["spine",-0.231,0.526,0.005],"elbow_R":["shoulder_R",-0.377,0.526,0.005],"paw_R":["elbow_R",-0.466,0.526,0.005],"curl_R":["paw_R",-0.54,0.53,0.006],"thumb_R":["paw_R",-0.5,0.528,0.048],"thigh_R":["pelvis",-0.134,0.218,0.0],"shin_R":["thigh_R",-0.134,0.12,0.0],"foot_R":["shin_R",-0.134,0.05,0.0]};
+const pivots={"root":[null,0.0,0.0,0.0],"pelvis":["root",0.0,0.22,0.0],"spine":["pelvis",0.0,0.32,0.0],"head":["spine",0.0,0.59,0.0],"shoulder_L":["spine",0.231,0.526,0.005],"elbow_L":["shoulder_L",0.377,0.526,0.005],"paw_L":["elbow_L",0.466,0.526,0.005],"little1_L":["paw_L",0.5228,0.5296,-0.028036],"little2_L":["little1_L",0.5637,0.5288,-0.0326],"little3_L":["little2_L",0.586,0.5302,-0.03535],"ring1_L":["paw_L",0.5228,0.5296,-0.004214],"ring2_L":["ring1_L",0.5637,0.5288,-0.0049],"ring3_L":["ring2_L",0.5868,0.5302,-0.00505],"middle1_L":["paw_L",0.5233,0.5296,0.020898],"middle2_L":["middle1_L",0.564,0.5288,0.0243],"middle3_L":["middle2_L",0.5869,0.5302,0.02635],"index1_L":["paw_L",0.523,0.5296,0.043172],"index2_L":["index1_L",0.5625,0.528,0.0502],"index3_L":["index2_L",0.5842,0.5294,0.05535],"thumb1_L":["paw_L",0.494,0.5185,0.032],"thumb2_L":["thumb1_L",0.5215,0.5291,0.0768],"shoulder_R":["spine",-0.231,0.526,0.005],"elbow_R":["shoulder_R",-0.377,0.526,0.005],"paw_R":["elbow_R",-0.466,0.526,0.005],"little1_R":["paw_R",-0.5228,0.5296,-0.028036],"little2_R":["little1_R",-0.5637,0.5288,-0.0326],"little3_R":["little2_R",-0.586,0.5302,-0.03535],"ring1_R":["paw_R",-0.5228,0.5296,-0.004214],"ring2_R":["ring1_R",-0.5637,0.5288,-0.0049],"ring3_R":["ring2_R",-0.5868,0.5302,-0.00505],"middle1_R":["paw_R",-0.5233,0.5296,0.020898],"middle2_R":["middle1_R",-0.564,0.5288,0.0243],"middle3_R":["middle2_R",-0.5869,0.5302,0.02635],"index1_R":["paw_R",-0.523,0.5296,0.043172],"index2_R":["index1_R",-0.5625,0.528,0.0502],"index3_R":["index2_R",-0.5842,0.5294,0.05535],"thumb1_R":["paw_R",-0.494,0.5185,0.032],"thumb2_R":["thumb1_R",-0.5215,0.5291,0.0768],"thigh_L":["pelvis",0.134,0.218,0.0],"shin_L":["thigh_L",0.134,0.12,0.0],"foot_L":["shin_L",0.134,0.05,0.0],"thigh_R":["pelvis",-0.134,0.218,0.0],"shin_R":["thigh_R",-0.134,0.12,0.0],"foot_R":["shin_R",-0.134,0.05,0.0]};
 const rad=Math.PI/180;
+const thumbsDown=[17,38,-5,97,85,100,0];
 const faceNames=['Left blink','Right blink','Happy','Upset','Sad','Brows up','Brows down'];
 const neutral={openness:0,turn:0,tilt:0,nod:1,lean:0,twist:0,step:0,
   L:[-59,8,0,16,0,28,8],R:[-59,8,0,16,0,28,8],face:[0,0,0,0,0,0,0]};
@@ -22,8 +23,20 @@ function matrices(p,joints){
   edits['shoulder_'+side]=[0,-s*reach,s*raise];
   edits['elbow_'+side]=[0,-s*forward,s*bend];
   edits['paw_'+side]=[roll,0,0];
-  edits['curl_'+side]=[0,0,-s*grip*.85];
-  edits['thumb_'+side]=[thumb*.58,s*thumb*.25,0];
+  // Close the three joints progressively. Leave room for the opposing thumb.
+  const g=grip/100,t=thumb/100;
+  const hook=g*(.55+.45*g),tip=g*g;
+  for (const [digit,a,b,c,drawIn] of [
+    ['index',79,82+14*(1-t)**4,49,3],
+    ['middle',78,83,42,1],
+    ['ring',78,80,43,0],
+    ['little',82,91,50,-1]]){
+   edits[digit+'1_'+side]=[0,0,-s*a*g];
+   edits[digit+'2_'+side]=[0,s*drawIn*hook,-s*b*hook];
+   edits[digit+'3_'+side]=[0,0,-s*c*tip];
+  }
+  edits['thumb1_'+side]=[t*84,s*(-23*g*(1-t)-40*t),s*(-46*t-8*g-12*Math.sin(t*Math.PI))];
+  edits['thumb2_'+side]=[t*t*55,s*(40*t-6*g*(1-t)),0];
   const step=Math.max(0,s*p.step);
   edits['thigh_'+side]=[-step,0,0];edits['shin_'+side]=[step*.68,0,0];edits['foot_'+side]=[step*.25,0,0]
  }
@@ -55,7 +68,7 @@ function renderer(data){
  shader(gl.VERTEX_SHADER,`
  layout(location=4) in vec3 vertexColor;out vec3 soft;layout(location=0) in vec3 point;layout(location=1) in vec3 normal;
  layout(location=2) in vec4 joints;layout(location=3) in vec4 weights;
- uniform mat4 bones[20];uniform vec2 offset;uniform vec3 target;uniform vec2 scale;uniform vec2 angle;out vec3 n;
+ uniform mat4 bones[44];uniform vec2 offset;uniform vec3 target;uniform vec2 scale;uniform vec2 angle;out vec3 n;
  vec3 rot(vec3 v){float c=cos(angle.x),s=sin(angle.x),a=cos(angle.y),b=sin(angle.y);vec3 p=vec3(v.x*c+v.z*s,v.y,-v.x*s+v.z*c);return vec3(p.x,p.y*a-p.z*b,p.y*b+p.z*a);}
  void main(){mat4 transform = bones[int(joints.x)]*weights.x+bones[int(joints.y)]*weights.y+bones[int(joints.z)]*weights.z+bones[int(joints.w)]*weights.w;
  vec3 p=rot((transform*vec4(point,1.)).xyz-target);gl_Position=vec4(p.xy*scale+offset,-p.z*.75,1.);n=rot(mat3(transform)*normal);soft=vertexColor;}`);
@@ -103,7 +116,7 @@ function renderer(data){
  }));
  gl.enable(gl.DEPTH_TEST);
  const joints=g.skins[0].joints.map(n=>g.nodes[n].name);
- if(joints.length!==20||joints.some(j=>!pivots[j]))throw Error('Unexpected skeleton');
+ if(joints.length!==44||joints.some(j=>!pivots[j]))throw Error('Unexpected skeleton');
  return (pose,size,yaw,pitch,zoom,dy=0,dx=0)=>{
   if(can.width!==size){can.width=can.height=size;gl.viewport(0,0,size,size)}
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -112,7 +125,7 @@ function renderer(data){
   weights.push(open*(1-weights[0]),open*(1-weights[1]));
   gl.uniformMatrix4fv(loc('bones[0]'),false,matrices(pose,joints));
   gl.uniform2f(loc('scale'),factor,factor);gl.uniform2f(loc('angle'),yaw,pitch);
-  gl.uniform3fv(loc('target'),[0,.556,.01]);
+  gl.uniform3fv(loc('target'),cameraTarget(pose));
   gl.uniform2f(loc('offset'),dx,dy);
   for(let obj of objs){
    gl.bindVertexArray(obj.vao);
@@ -123,6 +136,33 @@ function renderer(data){
  };
 }
 let body=pose(0),selected=0,art,spin=false,yaw=0,pitch=.034,zoom=1,offsetX=0,offsetY=0,side='L',scene='Studio',userPhoto=null,request=0,onScreen=false;
+// Follow the active wrist through shoulder, elbow and body rotations.
+let closeView=false;
+function cameraTarget(p){
+ if(!closeView || p!==body) return [0,.556,.01];
+ const mat=new DOMMatrix(matrices(p,['paw_'+side]));
+ const center=mat.transformPoint(new DOMPoint((side==='L'?1:-1)*(.549-.027*p[side][5]/100),.522-.016*p[side][5]/100,.022));
+ return [center.x,center.y,center.z];
+}
+function handView(next){
+ closeView=next;
+ $('#hand-camera').setAttribute('aria-pressed',String(next));
+ $('#hand-camera').textContent=next?'Full body':'Hand close-up';
+ resetFrame();
+}
+function tryHand(which){
+ const arm=body[side];
+ if(which==='down'){
+  body[side]=thumbsDown.slice();
+  resetFrame()
+ }else{
+  arm[5]=which==='open'?0:100;
+  arm[6]=which==='fist'?100:0
+ }
+ selected=-1;spinChange(false);sync();draw()
+}
+$('#hand-camera').onclick=()=>handView(!closeView);
+$$('[data-hand]').forEach(b=>b.onclick=()=>tryHand(b.dataset.hand));
 const topLine=$('#pose-top'),bottomLine=$('#pose-bottom');
 function background(c,s){
  if(scene==='Cutout')return;
@@ -163,7 +203,7 @@ function compose(out,size){
  if(!art)return;
  if(out.width!==size)out.width=out.height=size;
  const c=out.getContext('2d');c.clearRect(0,0,size,size);background(c,size);
- const captions=topLine.value.trim()||bottomLine.value.trim(),scale=zoom*(captions?.87:1);
+ const captions=topLine.value.trim()||bottomLine.value.trim(),scale=zoom*(captions?.87:1)*(closeView?5.5:1);
  if(scene==='Studio'&&scale<1.16){
   c.save();c.translate(size*(.5+offsetX/2),size*(.5+scale*.397-offsetY/2));c.scale(1,.12);
   const s=c.createRadialGradient(0,0,0,0,0,size*scale*.27);s.addColorStop(0,'#37170860');s.addColorStop(1,'#37170800');c.fillStyle=s;c.fillRect(-size,-size,2*size,2*size);c.restore()
@@ -185,7 +225,7 @@ function syncFrame(){
  $('#pose-zoom').value=Math.round(zoom*100);$('#pose-x').value=offsetX*100;$('#pose-y').value=offsetY*100
 }
 function setPreset(i){
- selected=i;body=pose(i);resetFrame();sync()
+ selected=i;body=pose(i);handView(false);sync()
 }
 const sliders=[];
 function range(parent,name,min,max,read,write,suffix='°'){
@@ -196,11 +236,17 @@ function range(parent,name,min,max,read,write,suffix='°'){
  sliders.push(()=>{input.value=read();row.lastChild.textContent=read()+suffix});$(parent).append(row)
 }
 function sync(){
+ const arm=body[side],fist=arm[5],thumb=arm[6];
+ const hand=fist===0 && thumb===0?'open':fist===100 && thumb===100?'fist':
+   thumbsDown.every((value,i)=>arm[i]===value)?'down':'';
+ $$('[data-hand]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.hand===hand)));
  for(const f of sliders)f();
  $$('.pose-choices button').forEach((e,i)=>e.setAttribute('aria-pressed',String(i===selected)));
  $$('.arm-switch button').forEach(e=>e.setAttribute('aria-pressed',String(e.dataset.arm===side)))
 }
 function tab(key){
+ if(key!=='arms' && closeView)handView(false);
+ $('#hand-camera').hidden=key!=='arms';
  $$('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===key)));
  $$('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==key)
 }
@@ -209,9 +255,9 @@ for(const [name,key,span] of [['Turn','turn',35],['Tilt','tilt',16],['Nod','nod'
  range('#pose-body',name,-span,span,()=>body[key],v=>body[key]=v)
 }
 for(const [i,[name,min,max]] of [['Raise',-65,46],['Reach',0,62],['Elbow lift',-48,75],['Elbow bend',0,100],['Wrist roll',-155,155],['Fist',0,100],['Thumb tuck',0,100]].entries()){
- range('#pose-arm',name,min,max,()=>body[side][i],v=>body[side][i]=v,i<5?'°':'%')
+ range(i<5?'#pose-arm':'#pose-grip',name,min,max,()=>body[side][i],v=>body[side][i]=v,i<5?'°':'%')
 }
-$$('.arm-switch button').forEach(b=>b.onclick=()=>{side=b.dataset.arm;sync()});
+$$('.arm-switch button').forEach(b=>b.onclick=()=>{side=b.dataset.arm;sync();draw()});
 $('#arm-copy').onclick=()=>{body[side==='L'?'R':'L']=body[side].slice();selected=-1;sync();draw()};
 range('#pose-face','Open eyes',0,100,()=>body.openness,v=>body.openness=v,'%');
 faceNames.forEach((name,i)=>range('#pose-face',name,0,100,()=>body.face[i],v=>body.face[i]=v,'%'));
@@ -265,13 +311,13 @@ canvas.onkeydown=e=>{const d={ArrowLeft:[-.12,0],ArrowRight:[.12,0],ArrowUp:[0,.
 new ResizeObserver(draw).observe(canvas);
 document.addEventListener('visibilitychange',draw);
 function embedded(){return new Promise((ok,fail)=>{
- const el=document.createElement('script');el.src='assets/models/bobo-3d-data.js?v=pose-2a81245e55';el.onload=()=>ok(Uint8Array.from(atob(window.BOBO_GLB_BASE64),c=>c.charCodeAt(0)));el.onerror=fail;document.head.append(el)
+ const el=document.createElement('script');el.src='assets/models/bobo-3d-data.js?v=pose-e71404176b';el.onload=()=>ok(Uint8Array.from(atob(window.BOBO_GLB_BASE64),c=>c.charCodeAt(0)));el.onerror=fail;document.head.append(el)
 })}
 async function openStudio(){
  try{
   let data;
   if(location.protocol==='file:'||location.search.includes('embedded-model=1'))data=await embedded();
-  else try{const r=await fetch('assets/models/BOBO-Web.glb?v=pose-2a81245e55');if(!r.ok)throw Error();data=new Uint8Array(await r.arrayBuffer())}catch{data=await embedded()}
+  else try{const r=await fetch('assets/models/BOBO-Web.glb?v=pose-e71404176b');if(!r.ok)throw Error();data=new Uint8Array(await r.arrayBuffer())}catch{data=await embedded()}
   art=renderer(data);
   for(const [i,[name]] of poses.entries()){
    const b=document.createElement('button');b.type='button';
