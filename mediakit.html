@@ -6,8 +6,8 @@
   <meta name="description" content="Official Bobo media kit: standard, 3D, anime, logo, and brand assets for community creations.">
   <meta name="theme-color" content="#000000">
   <title>Bobo Media Kit</title>
-  <link href="assets/models/studio.css?v=pose-977dd4b26f" rel="stylesheet">
-  <script defer src="assets/models/studio.js?v=pose-f95ec39132"></script>
+  <link href="assets/models/studio.css?v=pose-342595442b" rel="stylesheet">
+  <script defer src="assets/models/studio.js?v=pose-b8e1af3cde"></script>
   <style>
     :root {
       --white: #FFFFFF;
@@ -562,10 +562,10 @@
 
     <section class="collection viewer-section" id="interactive-3d">
       <div class="shell">
-        <div class="pose-heading">
+        <div class="pose-heading" id="bobo-moves">
           <div><p class="eyebrow">01 / 3D Bobo Studio</p>
             <h2 class="section-title">Pose Bobo.</h2></div>
-          <p>Pick a pose, try a thumbs-down under Arms, then add your own caption and background.</p>
+          <p>Pick a pose or try 16 animations under Moves. Pause on a frame, then add a caption and background in Meme.</p>
         </div>
         <div class="pose-grid">
           <div class="pose-preview">
@@ -586,7 +586,7 @@
           </div>
           <div class="pose-controls">
             <div class="pose-tools" role="group" aria-label="Studio tools">
-              <button data-tool="poses" aria-pressed="true">Poses</button><button data-tool="face" aria-pressed="false">Face</button><button data-tool="arms" aria-pressed="false">Arms</button><button data-tool="meme" aria-pressed="false">Meme</button>
+              <button data-tool="poses" aria-pressed="true">Poses</button><button data-tool="moves" aria-pressed="false">Moves</button><button data-tool="face" aria-pressed="false">Face</button><button data-tool="arms" aria-pressed="false">Arms</button><button data-tool="meme" aria-pressed="false">Meme</button>
             </div>
             <div data-pane="poses">
               <div class="pose-choices"></div>
@@ -594,6 +594,25 @@
                 <h3>Head &amp; body</h3>
                 <label class="pose-shorts"><input type="checkbox" role="switch" id="pose-shorts" autocomplete="off">Black shorts<span aria-hidden="true"></span></label>
               </div><div id="pose-body"></div>
+            </div>
+            <div data-pane="moves" hidden>
+              <p id="move-status" role="status">Loading moves…</p>
+              <button type="button" id="move-retry" hidden>Try again</button>
+              <div id="move-panel" hidden>
+                <div class="pose-row move-title">
+                  <strong id="move-name"></strong>
+                  <label class="pose-shorts"><input type="checkbox" role="switch" id="move-shorts" autocomplete="off">Black shorts<span aria-hidden="true"></span></label>
+                </div>
+                <div class="move-player">
+                  <button type="button" id="move-play">Play</button>
+                  <input id="move-time" type="range" min="0" value="0" aria-label="Animation frame">
+                  <select id="move-speed" aria-label="Playback speed">
+                    <option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option>
+                  </select>
+                </div>
+                <div class="move-meta"><span>Pause a frame to use in Meme.</span><span id="move-counter"></span></div>
+                <div id="move-picker"></div>
+              </div>
             </div>
             <div data-pane="face" hidden>
               <div class="pose-row"><h3>Expression</h3><button id="face-zoom">Face / full body</button></div>

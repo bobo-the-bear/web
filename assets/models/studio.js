@@ -67,7 +67,7 @@ function matrices(p,joints){
 const shorts=$('#pose-shorts');
 if(shorts){
  shorts.checked=false;
- shorts.onchange=()=>{updateIcons();draw()};
+ shorts.onchange=()=>{moveShorts.checked=shorts.checked;updateIcons();draw()};
 }
 function updateIcons(){
  if(!art)return;
@@ -167,7 +167,7 @@ function renderer(data){
   const factor=2*zoom/1.375,weights=pose.face.map(n=>n/100);
   const open=(pose.openness||0)/100;
   weights.push(open*(1-weights[0]),open*(1-weights[1]));
-  gl.uniformMatrix4fv(loc('bones[0]'),false,matrices(pose,joints));
+  gl.uniformMatrix4fv(loc('bones[0]'),false,pose.motion?moves.matrices(pose,joints):matrices(pose,joints));
   gl.uniform2f(loc('scale'),factor,factor);gl.uniform2f(loc('angle'),yaw,pitch);
   gl.uniform3fv(loc('target'),cameraTarget(pose));
   gl.uniform2f(loc('offset'),dx,dy);
@@ -184,6 +184,7 @@ let body=pose(0),selected=0,art,spin=false,yaw=0,pitch=.034,zoom=1,offsetX=0,off
 // Follow the active wrist through shoulder, elbow and body rotations.
 let closeView=false;
 function cameraTarget(p){
+ if(p.motion)return [0,p.target,.01];
  if(!closeView || p!==body) return [0,.556,.01];
  const mat=new DOMMatrix(matrices(p,['paw_'+side]));
  const center=mat.transformPoint(new DOMPoint((side==='L'?1:-1)*(.549-.027*p[side][5]/100),.522-.016*p[side][5]/100,.022));
@@ -248,12 +249,13 @@ function compose(out,size){
  if(!art)return;
  if(out.width!==size)out.width=out.height=size;
  const c=out.getContext('2d');c.clearRect(0,0,size,size);background(c,size);
- const captions=topLine.value.trim()||bottomLine.value.trim(),scale=zoom*(captions?.87:1)*(closeView?5.5:1);
+ const frame=moves?.active?moves.sample():body;
+ const captions=topLine.value.trim()||bottomLine.value.trim(),scale=zoom*(captions?.87:1)*(closeView?5.5:1)*(frame.scale||1);
  if(scene==='Studio'&&scale<1.16){
-  c.save();c.translate(size*(.5+offsetX/2),size*(.5+scale*.397-offsetY/2));c.scale(1,.12);
+  c.save();c.translate(size*(.5+offsetX/2+(frame.motion?frame.data[63*frame.frame]/32000*scale/1.375:0)),size*(.5+scale*(frame.motion?.405:.397)-offsetY/2));c.scale(1,.12);
   const s=c.createRadialGradient(0,0,0,0,0,size*scale*.27);s.addColorStop(0,'#37170860');s.addColorStop(1,'#37170800');c.fillStyle=s;c.fillRect(-size,-size,2*size,2*size);c.restore()
  }
- c.drawImage(art(body,size,yaw,pitch,scale,offsetY,offsetX),0,0);
+ c.drawImage(art(frame,size,yaw,pitch,scale,offsetY,offsetX),0,0);
  caption(c,size,topLine.value,.083);caption(c,size,bottomLine.value,.917)
 }
 function draw(){
@@ -289,11 +291,45 @@ function sync(){
  $$('.pose-choices button').forEach((e,i)=>e.setAttribute('aria-pressed',String(i===selected)));
  $$('.arm-switch button').forEach(e=>e.setAttribute('aria-pressed',String(e.dataset.arm===side)))
 }
+let moves=null,movesLoading=false;
+const moveShorts=$('#move-shorts');
+moveShorts.onchange=()=>{shorts.checked=moveShorts.checked;shorts.onchange()};
+function openMoves(){
+ moveShorts.checked=shorts.checked;
+ if(moves){moves.activate();return}
+ if(movesLoading)return;
+ movesLoading=true;
+ const script=document.createElement('script'),status=$('#move-status'),retry=$('#move-retry');
+ status.textContent='Loading moves…';retry.hidden=true;
+ script.src='assets/models/moves.js?v=pose-715e61cedd';
+ script.onerror=()=>{
+  script.remove();movesLoading=false;
+  status.textContent='The moves could not load. Check your connection and try again.';
+  retry.hidden=false
+ };
+ script.onload=()=>{
+  if(!window.createBoboMoves){script.onerror();return}
+  moves=window.createBoboMoves({pivots,$,$$,draw,visible:()=>onScreen&&!document.hidden});
+  movesLoading=false;status.hidden=true;$('#move-panel').hidden=false;
+  if(!$('[data-pane=moves]').hidden)moves.activate()
+ };
+ document.head.append(script)
+}
+$('#move-retry').onclick=openMoves;
+function routeStudio(){
+ if(location.hash==='#bobo-moves'&&art)tab('moves');
+ else if(location.hash==='#interactive-3d'&&art)tab('poses')
+}
+window.addEventListener('hashchange',routeStudio);
 function tab(key){
  if(key!=='arms' && closeView)handView(false);
  $('#hand-camera').hidden=key!=='arms';
  $$('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===key)));
- $$('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==key)
+ $$('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==key);
+ section.classList.toggle('moves-open',key==='moves');
+ if(key==='moves')openMoves();
+ else if(key==='meme')moves?.pause();
+ else moves?.deactivate()
 }
 $$('[data-tool]').forEach(b=>b.onclick=()=>tab(b.dataset.tool));
 for(const [name,key,span] of [['Turn','turn',35],['Tilt','tilt',16],['Nod','nod',12],['Lean','lean',9],['Twist','twist',22],['Step','step',32]]){
@@ -326,6 +362,7 @@ for(const f of [topLine,bottomLine])f.oninput=draw;
 $('#pose-x').oninput=e=>{offsetX=+e.target.value/100;draw()};$('#pose-y').oninput=e=>{offsetY=+e.target.value/100;draw()};
 $('#pose-zoom').oninput=e=>{zoom=+e.target.value/100;draw()};
 $('#pose-reset').onclick=()=>{
+ moves?.reset();moveShorts.checked=false;
  if(shorts?.checked){shorts.checked=false;updateIcons()}
  setPreset(0);topLine.value=bottomLine.value='';userPhoto=null;$('#bg-name').textContent='Add photo';choose('Studio');side='L';sync();tab('poses')
 };
@@ -335,7 +372,7 @@ $('#pose-full').onclick=async()=>{try{if(document.fullscreenElement)await docume
 document.addEventListener('keydown',e=>{if(e.key==='Escape')stage.classList.remove('expanded')});
 document.addEventListener('fullscreenchange',()=>{$('#pose-full').textContent=document.fullscreenElement?'Exit':'Full screen';draw()});
 $('#save-meme').onclick=()=>{
- spinChange(false);const c=document.createElement('canvas');compose(c,1600);
+ moves?.pause();spinChange(false);const c=document.createElement('canvas');compose(c,1600);
  c.toBlob(blob=>{if(!blob){showToast('Could not save image');return}const a=document.createElement('a');a.download='BOBO.png';a.href=URL.createObjectURL(blob);document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);draw()},'image/png')
 };
 const pointers=new Map();
@@ -357,7 +394,7 @@ canvas.oncontextmenu=e=>e.preventDefault();
 canvas.onwheel=e=>{if(document.activeElement!==canvas&&!e.ctrlKey)return;e.preventDefault();magnify(zoom*Math.exp(-e.deltaY*.0015))};
 canvas.onkeydown=e=>{const d={ArrowLeft:[-.12,0],ArrowRight:[.12,0],ArrowUp:[0,.12],ArrowDown:[0,-.12]}[e.key];if(d){e.preventDefault();yaw+=d[0];pitch+=d[1];draw()}};
 new ResizeObserver(draw).observe(canvas);
-document.addEventListener('visibilitychange',draw);
+document.addEventListener('visibilitychange',()=>{moves?.resume();draw()});
 function embedded(){return new Promise((ok,fail)=>{
  const el=document.createElement('script');el.src='assets/models/bobo-3d-data.js?v=pose-e71404176b';el.onload=()=>ok(Uint8Array.from(atob(window.BOBO_GLB_BASE64),c=>c.charCodeAt(0)));el.onerror=fail;document.head.append(el)
 })}
@@ -372,9 +409,9 @@ async function openStudio(){
    const icon=document.createElement('canvas');icon.width=icon.height=154;
    b.append(icon,document.createTextNode(name));b.onclick=()=>setPreset(i);$('.pose-choices').append(b)
   }
-  updateIcons();section.classList.add('pose-ready');sync();choose('Studio');compose(canvas,840);draw()
+  updateIcons();section.classList.add('pose-ready');sync();choose('Studio');compose(canvas,840);draw();routeStudio()
  }catch(error){section.classList.remove('pose-ready');$('.pose-hint').textContent='3D editing is unavailable here. Try a WebGL 2 browser or download Bobo below.';console.warn('Pose preview unavailable',error)}
 }
 let loaded=false;
-new IntersectionObserver(([entry])=>{onScreen=entry.isIntersecting;if(onScreen&&!loaded){loaded=true;openStudio()}draw()},{rootMargin:'560px'}).observe(stage);
+new IntersectionObserver(([entry])=>{onScreen=entry.isIntersecting;moves?.resume();if(onScreen&&!loaded){loaded=true;openStudio()}draw()},{rootMargin:'560px'}).observe(stage);
 })();
