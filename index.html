@@ -27,6 +27,8 @@
   <link rel="icon" type="image/png" href="/images/favicon.png?v=bobo-logo-20261019">
   <link rel="icon" type="image/svg+xml" href="/images/bobo-favicon.svg?v=bobo-logo-20261019">
   <link rel="apple-touch-icon" href="/images/webclip.png?v=bobo-logo-20261019">
+  <link rel="stylesheet" href="assets/models/home-studio.css?v=d496a985a5">
+  <script defer src="assets/models/home-studio.js?v=429458492b"></script>
 </head>
 <body>
   <main>
@@ -62,6 +64,7 @@
         <details class="nav-group">
           <summary class="nav-trigger">Create<span class="nav-chevron" aria-hidden="true"></span></summary>
           <div class="nav-dropdown">
+            <a href="#bobo-studio"><span><strong>Bobo’s Encore</strong><small>Pose, animate and save your own meme.</small></span><span class="nav-arrow" aria-hidden="true">→</span></a>
             <a href="BoboMemeCreate.html"><span><strong>AI meme generator</strong><small>Turn an idea into a Bobo meme.</small></span><span class="nav-arrow" aria-hidden="true">→</span></a>
             <a href="pixelbobos.html"><span><strong>Pixel Bobos</strong><small>Build your own pixel bear.</small></span><span class="nav-arrow" aria-hidden="true">→</span></a>
             <a href="mediakit.html"><span><strong>Media kit</strong><small>Artwork and assets, ready to use.</small></span><span class="nav-arrow" aria-hidden="true">→</span></a>
@@ -305,6 +308,99 @@
             </div>
             <a class="council-destination" href="https://launchmynft.io/collections/7iRo63BzGA3BoXyNhrhR3WNzBzRN1WP4bDik4Q5t9fDR/UkgS6zrEij3RwqhteWtr" target="_blank" rel="noopener noreferrer" aria-label="View Market Crashers on LaunchMyNFT">View on LaunchMyNFT <span aria-hidden="true">↗</span></a>
           </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="bobo-studio" aria-labelledby="studio-heading">
+      <div id="interactive-3d" class="viewer-section section-shell">
+        <div class="pose-heading" id="bobo-moves">
+          <div><p class="section-kicker">07 / Bobo’s Encore</p>
+            <h2 id="studio-heading">Pick a move. <em>Make a meme.</em></h2></div>
+          <p>Make him dance, laugh or point at your chart. Add your own background in Meme, then save a video or a single frame.</p>
+        </div>
+        <div class="pose-grid">
+          <div class="pose-preview">
+            <div class="pose-stage" id="bobo-viewer-stage">
+              <img src="assets/models/BOBO-Studio.png?v=pose-e71404176b" alt="Bobo in his red shirt" loading="lazy" width="1080" height="1296">
+              <canvas id="bobo-model" tabindex="0" width="840" height="840" aria-label="Poseable 3D Bobo. Drag or use arrow keys to rotate. Pinch to zoom."></canvas>
+              <button type="button" id="hand-camera" hidden aria-pressed="false">Hand close-up</button>
+              <div class="pose-toolbar">
+                <button type="button" id="pose-view" title="Reset camera">Recenter</button>
+                <button type="button" id="pose-spin" aria-pressed="false">Spin</button>
+                <button type="button" id="pose-full">Full screen</button>
+              </div>
+            </div>
+            <div class="pose-after">
+              <p class="pose-hint" role="status">Drag to rotate. In Meme, drag Bobo to move him.</p>
+              <button type="button" id="save-video" hidden>Save video ↓</button>
+              <button type="button" class="btn btn-primary" id="save-meme">Save PNG <span aria-hidden="true">↓</span></button>
+            </div>
+          </div>
+          <div class="pose-controls">
+            <div class="pose-tools" role="group" aria-label="Studio tools">
+              <button data-tool="poses" aria-pressed="true">Poses</button><button data-tool="moves" aria-pressed="false">Moves</button><button data-tool="face" aria-pressed="false">Face</button><button data-tool="arms" aria-pressed="false">Arms</button><button data-tool="meme" aria-pressed="false">Meme</button>
+            </div>
+            <div data-pane="poses">
+              <div class="pose-choices"></div>
+              <div class="pose-row pose-outfit">
+                <h3>Head &amp; body</h3>
+                <label class="pose-shorts"><input type="checkbox" role="switch" id="pose-shorts" autocomplete="off">Black shorts<span aria-hidden="true"></span></label>
+              </div><div id="pose-body"></div>
+            </div>
+            <div data-pane="moves" hidden>
+              <p id="move-status" role="status">Loading moves…</p>
+              <button type="button" id="move-retry" hidden>Try again</button>
+              <div id="move-panel" hidden>
+                <div class="pose-row move-title">
+                  <strong id="move-name"></strong>
+                  <label class="pose-shorts"><input type="checkbox" role="switch" id="move-shorts" autocomplete="off">Black shorts<span aria-hidden="true"></span></label>
+                </div>
+                <div class="move-player">
+                  <button type="button" id="move-play">Play</button>
+                  <input id="move-time" type="range" min="0" value="0" aria-label="Animation frame">
+                  <select id="move-speed" aria-label="Playback speed">
+                    <option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option>
+                  </select>
+                </div>
+                <div class="move-meta"><button id="use-background">Add a background</button><span id="move-counter"></span></div>
+                <div id="move-picker"></div>
+              </div>
+            </div>
+            <div data-pane="face" hidden>
+              <div class="pose-row"><h3>Expression</h3><button id="face-zoom">Face / full body</button></div>
+              <div class="face-quick"><button data-mood="0,0,0,0,0,0,0">Neutral</button><button data-mood="100,0,78,0,0,0,0">Wink</button><button data-mood="0,0,48,0,0,0,65">Smug</button><button data-mood="100,100,0,0,62,0,0">Over it</button></div>
+              <div id="pose-face"></div>
+            </div>
+            <div data-pane="arms" hidden>
+              <div class="pose-row"><h3>Arm &amp; hand</h3><button id="arm-copy">Mirror to other arm</button></div>
+              <div class="arm-switch"><button data-arm="R">His right</button><button data-arm="L">His left</button></div>
+              <div class="grip-tools" role="group" aria-label="Hand gestures">
+                <button type="button" data-hand="open">Open hand</button>
+                <button type="button" data-hand="fist">Closed fist</button>
+                <button type="button" data-hand="down" title="Position the selected arm and point the thumb down">Thumbs down</button>
+              </div>
+              <div id="pose-grip"></div>
+              <div id="pose-arm"></div>
+            </div>
+            <div data-pane="meme" hidden>
+              <div id="scene-motion" hidden><strong id="clip-label"></strong><button id="clip-play">Play</button></div>
+              <div class="pose-row"><h3>Background</h3><button id="scene-select">Choose a move</button></div>
+              <div class="pose-scenes">
+                <button data-back="Studio" aria-pressed="true">Studio</button><button data-back="Crash">Crash</button><button data-back="Moon">Moon</button><button data-back="Burst">Burst</button><button data-back="Cutout">Transparent</button>
+                <label><input type="color" value="#b90b2a" aria-label="Custom background color" id="pose-color">Color</label>
+                <label><input type="file" id="pose-file" accept="image/jpeg,image/png,image/webp"><span id="bg-name">Add photo or chart</span></label>
+              </div>
+              <p>Drop or paste a screenshot here. Images stay on your device. JPG, PNG or WebP up to 16 MB.</p>
+              <h3>Caption</h3>
+              <div class="pose-copy"><input type="text" id="pose-top" placeholder="Top text" aria-label="Top text" maxlength="64"><input type="text" id="pose-bottom" placeholder="Bottom text" aria-label="Bottom text" maxlength="64"></div>
+              <h3>Framing</h3>
+              <label class="pose-range">Size<input type="range" min="20" max="250" value="100" id="pose-zoom"></label>
+              <label class="pose-range">Across<input type="range" min="-100" max="100" value="0" id="pose-x"></label>
+              <label class="pose-range">Up / down<input type="range" min="-100" max="100" value="0" id="pose-y"></label>
+            </div>
+            <div class="pose-foot"><button id="pose-reset">Reset all</button><a class="studio-source" href="mediakit.html#interactive-3d">3D files in the Media Kit ↗</a></div>
+          </div>
         </div>
       </div>
     </section>
